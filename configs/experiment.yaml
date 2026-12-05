@@ -1,0 +1,93 @@
+project:
+  name: prompt-wording-image-study
+  random_seeds: [42, 123, 2026]
+  code_version_fallback: uncommitted
+
+generation:
+  output_root: ${EXPERIMENT_DATA_DIR:-outputs}
+  images_directory: images
+  results_csv: results/images.csv
+  human_ratings_csv: results/human_ratings.csv
+  human_sample_csv: results/human_sample.csv
+  analysis_directory: results/analysis
+  mock_directory: mock
+  resume: true
+  stages:
+    pilot_subject_ids: [OBJ01, ATT01]
+    first_batch_subject_ids:
+      - OBJ01
+      - OBJ02
+      - ATT01
+      - ATT02
+      - CNT01
+      - CNT02
+      - SPA01
+      - SPA02
+      - SCN01
+      - SCN02
+    remaining_subject_ids:
+      - OBJ03
+      - OBJ04
+      - ATT03
+      - ATT04
+      - CNT03
+      - CNT04
+      - SPA03
+      - SPA04
+      - SCN03
+      - SCN04
+
+models:
+  - id: sdxl
+    repository: stabilityai/stable-diffusion-xl-base-1.0
+    width: 1024
+    height: 1024
+    steps: 30
+    guidance_scale: 5.0
+    scheduler: DPMSolverMultistepScheduler
+    torch_dtype: float16
+  - id: sd15
+    repository: stable-diffusion-v1-5/stable-diffusion-v1-5
+    width: 512
+    height: 512
+    steps: 30
+    guidance_scale: 7.5
+    scheduler: DPMSolverMultistepScheduler
+    torch_dtype: float16
+
+prompts:
+  csv_path: data/prompts.csv
+  expected_subjects: 20
+  expected_formulations: [base, attributes, context, style, keywords]
+
+evaluation:
+  clip_model: openai/clip-vit-large-patch14
+  clip_iqa_metric: clipiqa
+  calculate_clip_score: true
+  calculate_clip_iqa: true
+  optional_metrics: [PickScore, ImageReward]
+  human_sample_size: 60
+  human_random_seed: 2026
+  rating_min: 1
+  rating_max: 5
+
+ablations:
+  output_csv: results/ablations.csv
+  image_directory: images/ablations
+  sample_subject_ids: [OBJ01, ATT01, CNT01, SPA01, SCN01]
+  random_seeds: [42, 123, 2026]
+  negative_prompt:
+    comparison: [without, with]
+    text: "blurry, distorted, low quality"
+  guidance_scale:
+    sdxl: [3.0, 5.0, 7.0]
+    sd15: [5.0, 7.5, 10.0]
+  word_order_formulations: [attributes, keywords]
+
+interface:
+  language: fr
+  host: 0.0.0.0
+  port: 7860
+  share: false
+  generation_steps_range: [1, 80]
+  guidance_scale_range: [1.0, 15.0]
