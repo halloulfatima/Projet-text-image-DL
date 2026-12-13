@@ -1,8 +1,39 @@
 # Influence de la formulation des prompts sur les images générées
 
 Projet expérimental reproductible comparant Stable Diffusion XL Base et Stable
-Diffusion 1.5. Le protocole primaire croise 20 sujets, cinq formulations, trois
-seeds fixes et deux modèles (600 images). Aucun entraînement n'est réalisé.
+Diffusion 1.5. Le protocole primaire prévoit de croiser 20 sujets, cinq
+formulations, trois seeds fixes et deux modèles (maximum 600 images). Aucun
+entraînement n'est réalisé.
+
+## État réel des résultats
+
+Au 13 décembre 2026, la collecte présente les caractéristiques suivantes :
+
+- 417 images expérimentales sont enregistrées et leurs fichiers sont présents :
+  - 267 images SDXL ;
+  - 150 images SD 1.5.
+- Trois seeds ont été utilisés : 42, 123 et 2026.
+- Toutes les formulations disponibles ont trois images par sujet et modèle,
+  sauf la formulation `keywords` du sujet `SPA04` avec SDXL, où les trois
+  images restent à générer.
+- SDXL couvre 18 sujets ; SD 1.5 couvre les 10 sujets du premier lot.
+- Le fichier `D:\donnees-colab\projet-texte-image\results\images.csv`
+  contient aussi une image interactive personnalisée. Cette image n'appartient
+  pas au protocole principal et doit être exclue des analyses.
+- Toutes les 417 images expérimentales disposent d'un chemin d'image valide. Les
+  scores CLIPScore et CLIP-IQA sont présents pour ces images.
+- Un échantillon humain aveugle de 60 images a été créé dans
+  `results/human_sample.csv`.
+- La collecte des notes humaines n'a pas encore été effectuée :
+  `results/human_ratings.csv` est absent.
+- Les ablations ne sont pas encore produites : `results/ablations.csv` est absent.
+- Les graphiques d'analyse disponibles sont conservés dans
+  `results/analysis/`.
+
+Les données réelles sont donc à considérer comme une collecte partielle :
+les sujets, modèles et effectifs doivent être vérifiés avant toute analyse
+conclusive. En particulier, la couverture SDXL/SD 1.5 est inégale et les
+résultats humains ne sont pas disponibles.
 
 ## État du protocole
 
@@ -56,6 +87,14 @@ onglets comparaison et résultats signalent l'absence de données réelles.
 L'installation de toutes les dépendances de `requirements.txt` est réservée au
 runtime Colab ; elle comprend les composants GPU et CLIP-IQA.
 
+Pour lancer l'interface sur les données réelles déjà collectées dans
+`D:\donnees-colab\projet-texte-image` :
+
+```powershell
+$env:EXPERIMENT_DATA_DIR="D:\donnees-colab\projet-texte-image"
+python -m src.cli ui
+```
+
 ## Google Colab et Google Drive
 
 1. Ouvrir `notebooks/colab_workflow.ipynb` dans un runtime avec GPU T4.
@@ -65,12 +104,18 @@ runtime Colab ; elle comprend les composants GPU et CLIP-IQA.
    configuration restent issus du clone GitHub ; les images/CSV vont sur Drive.
 4. Examiner la version de PyTorch fournie par Colab avant d'installer les
    dépendances. Ne pas remplacer sans raison le build CUDA préinstallé.
-5. Exécuter le pilote, puis le premier lot. Lancer le dernier lot uniquement si
-   le temps restant le permet, sans examiner les résultats pour cette décision.
+5. Exécuter les tests et le diagnostic GPU, puis le pilote. Vérifier les 60
+   lignes/images, examiner les exemples et l'estimation de durée. Le notebook
+   garde `RUN_FULL = False` par défaut ; saisir `RUN_FULL` dans la cellule
+   d'autorisation après cette vérification pour permettre les étapes complètes.
+   Lancer le dernier lot uniquement si le temps restant le permet, sans examiner
+   les résultats pour cette décision.
 6. Calculer les scores automatiques, puis lancer l'interface. Pour le partage,
    saisir un nom d'utilisateur et un mot de passe dans les invites ; ne jamais
    les coller dans le notebook, le dépôt ou une cellule enregistrée.
-7. Télécharger les CSV depuis Drive et documenter les versions exactes des
+7. Après la collecte des notes, lancer explicitement la cellule d'analyse
+   `ANALYZE_NOW` (désactivée par défaut). Télécharger les CSV depuis Drive et
+   documenter les versions exactes des
    dépendances utilisées après vérification réussie sur T4.
 
 Commandes de génération également disponibles dans l'environnement du projet :

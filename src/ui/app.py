@@ -152,54 +152,73 @@ def build_demo(
                     value=subject_ids[0] if subject_ids else None,
                     label="Sujet",
                 )
-                comparison_model = gr.Dropdown(
-                    choices=model_ids, value=model_ids[0], label="Modèle"
+                gr.Markdown(
+                    "**Comparaison automatique : SDXL et SD 1.5**",
+                    elem_classes=["comparison-models"],
                 )
             compare_button = gr.Button("Afficher les cinq formulations")
             comparison_gallery = gr.Gallery(
-                label="Comparaison côte à côte",
-                columns=len(config["prompts"]["expected_formulations"]),
+                label="Comparaison côte à côte — cinq formulations pour chaque modèle",
+                columns=5,
                 height="auto",
                 object_fit="contain",
             )
             comparison_status = gr.Markdown()
 
-            def on_compare(subject_id: str, model_id: str) -> tuple[list[Any], str]:
+            def on_compare(subject_id: str) -> tuple[list[Any], str]:
                 if not subject_id:
                     return [], "Sélectionnez un sujet."
                 if mock_mode:
                     cards = []
                     for row in prompt_rows:
                         if row["subject_id"] == subject_id:
-                            cards.append(
-                                (create_mock_image(row["prompt"]), row["formulation"])
-                            )
-                    return cards, "Mode mock : placeholders uniquement, sans score ni résultat."
+                            for model_id in model_ids:
+                                cards.append(
+                                    (
+                                        create_mock_image(
+                                            f"{row['prompt']}|{model_id}",
+                                            seed=int(
+                                                model_configs[model_id]["guidance_scale"] * 10
+                                            )
+                                            + len(row["prompt"]),
+                                        ),
+                                        f"{model_id} - {row['formulation']}",
+                                    )
+                                )
+                    return cards, (
+                        "Mode mock : 10 placeholders — 5 formulations pour chaque modèle. "
+                        "Sans score ni résultat expérimental."
+                    )
                 path = results_path(config)
                 if not path.is_file():
                     return [], "Aucune image réelle n’est encore enregistrée."
                 frame = pd.read_csv(path, keep_default_na=False)
                 selected = frame[
                     (frame["subject_id"] == subject_id)
-                    & (frame["model_id"] == model_id)
                     & (frame["mock"].astype(str).str.lower() != "true")
                 ]
                 if selected.empty:
                     return [], "Images absentes pour cette sélection."
                 gallery = []
                 root_data = data_root(config)
-                for formulation in config["prompts"]["expected_formulations"]:
-                    matching = selected[selected["formulation"] == formulation]
-                    if matching.empty:
-                        continue
-                    image_path = root_data / matching.iloc[0]["image_path"]
-                    if image_path.is_file():
-                        gallery.append((str(image_path), formulation))
-                return gallery, f"{len(gallery)} formulation(s) affichée(s)."
+                for model_id in model_ids:
+                    model_rows = selected[selected["model_id"] == model_id]
+                    for formulation in config["prompts"]["expected_formulations"]:
+                        matching = model_rows[model_rows["formulation"] == formulation]
+                        if matching.empty:
+                            continue
+                        image_path = root_data / matching.iloc[0]["image_path"]
+                        if image_path.is_file():
+                            gallery.append(
+                                (str(image_path), f"{model_id} - {formulation}")
+                            )
+                if not gallery:
+                    return [], "Aucune image réelle disponible pour ce sujet."
+                return gallery, f"{len(gallery)} image(s) réelle(s) affichée(s)."
 
             compare_button.click(
                 on_compare,
-                inputs=[comparison_subject, comparison_model],
+                inputs=[comparison_subject],
                 outputs=[comparison_gallery, comparison_status],
             )
 
@@ -414,5 +433,6 @@ def launch_app(
         server_port=int(config["interface"]["port"]),
         share=share,
         auth=auth,
+        allowed_paths=[str(data_root(config).resolve())],
         show_error=True,
     )
